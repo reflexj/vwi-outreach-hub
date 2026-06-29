@@ -8,3 +8,6 @@ Desktop.ini
 
 # Netlify local state
 .netlify/
+
+# Claude Code local settings
+.claude/
