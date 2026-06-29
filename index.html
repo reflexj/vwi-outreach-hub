@@ -78,6 +78,12 @@
   .hidden{display:none!important}
   .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
   .config-warn{background:#fff4ce;border:1px solid #f2d98e;color:#5c4400;padding:16px;border-radius:6px;margin:20px 0;font-size:14px}
+  .role-choice{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .role-opt{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);border-radius:6px;padding:12px 14px;cursor:pointer;font-weight:400;margin:0;transition:.15s}
+  .role-opt:hover{border-color:var(--accent)}
+  .role-opt input{margin-top:3px;flex:0 0 auto}
+  .role-opt:has(input:checked){border-color:var(--accent);background:#f6f9fe}
+  .role-hint{color:var(--muted);font-size:13px}
   .modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center}
   .modal.open{display:flex}
   .modal-content{background:#fff;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.2);max-width:600px;max-height:80vh;overflow-y:auto;padding:32px;width:90%;position:relative}
@@ -130,6 +136,10 @@
    ============================================================================ */
 const SUPABASE_URL      = "https://wjqipptupybakepjjkrl.supabase.co";        // e.g. https://abcdxyz.supabase.co
 const SUPABASE_ANON_KEY = "sb_publishable_DYF07tA7tlnuKXOmtG_p8Q_LnQe0xZC";   // the long "anon public" key
+
+/* Code required to sign up as an outreach team member. Share it only with your
+   team. Anyone who picks "Outreach member" at sign-up must enter this exactly. */
+const OUTREACH_ACCESS_CODE = "outreach2026";
 
 /* The dropdown of submission types. Add / rename freely. value -> label. */
 const SUBMISSION_TYPES = [
@@ -271,27 +281,53 @@ function renderOnboarding() {
   app.innerHTML = `
     <div class="card">
       <h2>Welcome 👋</h2>
-      <p class="sub">One quick step before you start. How should your name appear to the outreach team?</p>
+      <p class="sub">One quick step before you start.</p>
       <form id="obForm">
         <label for="fname">Your name<span class="req">*</span></label>
         <input type="text" id="fname" required placeholder="Prof. Jane Doe" />
+
+        <label>I am signing up as<span class="req">*</span></label>
+        <div class="role-choice">
+          <label class="role-opt"><input type="radio" name="role" value="prof" checked /> <span><strong>Professor</strong><br><span class="role-hint">Submit your outreach material</span></span></label>
+          <label class="role-opt"><input type="radio" name="role" value="admin" /> <span><strong>Outreach team member</strong><br><span class="role-hint">See all submissions · requires access code</span></span></label>
+        </div>
+
+        <div id="codeWrap" class="hidden">
+          <label for="ocode">Outreach access code<span class="req">*</span></label>
+          <input type="password" id="ocode" placeholder="Ask your outreach coordinator" autocomplete="off" />
+        </div>
+
         <div style="margin-top:20px"><button class="btn" id="obBtn" type="submit">Continue</button></div>
       </form>
       <div id="obMsg"></div>
     </div>`;
+
+  const codeWrap = document.getElementById("codeWrap");
+  app.querySelectorAll('input[name="role"]').forEach(r => r.onchange = () => {
+    codeWrap.classList.toggle("hidden", document.querySelector('input[name="role"]:checked').value !== "admin");
+  });
   document.getElementById("obForm").addEventListener("submit", saveName);
 }
 
 async function saveName(e) {
   e.preventDefault();
   const name = document.getElementById("fname").value.trim();
+  const wantsAdmin = document.querySelector('input[name="role"]:checked').value === "admin";
   const btn = document.getElementById("obBtn");
+  const msg = document.getElementById("obMsg");
+
+  if (wantsAdmin && document.getElementById("ocode").value !== OUTREACH_ACCESS_CODE) {
+    msg.innerHTML = `<div class="msg err">That access code is not correct. Leave it blank and choose "Professor" if you don't have one.</div>`;
+    return;
+  }
+
   btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Saving…`;
+  msg.innerHTML = "";
   const { error } = await sb.from("profiles")
-    .upsert({ id: state.user.id, email: state.user.email, full_name: name }, { onConflict: "id" });
+    .upsert({ id: state.user.id, email: state.user.email, full_name: name, role: wantsAdmin ? "admin" : "prof" }, { onConflict: "id" });
   if (error) {
     btn.disabled = false; btn.textContent = "Continue";
-    document.getElementById("obMsg").innerHTML = `<div class="msg err">${esc(error.message)}</div>`;
+    msg.innerHTML = `<div class="msg err">${esc(error.message)}</div>`;
     return;
   }
   await loadProfile();
