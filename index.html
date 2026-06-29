@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VWI Outreach Hub — University of Bern</title>
+<style>
+  :root{
+    --bg:#f3f2f1;            /* MS Forms light grey */
+    --card:#ffffff;
+    --line:#e1dfdd;
+    --text:#201f1e;
+    --muted:#605e5c;
+    --accent:#0d47a1;        /* Dark blue */
+    --accent-dark:#0a2f80;
+    --ok:#107c10;
+    --focus:#605e5c;
+    --radius:8px;
+    --shadow:0 1.6px 3.6px rgba(0,0,0,.10),0 .3px .9px rgba(0,0,0,.08);
+    --font:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .topbar{background:var(--accent);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand .logo{width:30px;height:30px;border:2px solid #fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:0 0 auto}
+  .brand h1{font-size:16px;margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar .who{font-size:13px;display:flex;align-items:center;gap:14px}
+  .topbar a.signout{color:#fff;text-decoration:underline;cursor:pointer;font-size:13px}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 18px 80px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border-top:5px solid var(--accent);padding:28px;margin-bottom:18px}
+  h2{font-size:20px;font-weight:600;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 20px}
+  label{display:block;font-weight:600;font-size:14px;margin:18px 0 6px}
+  label .opt{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+  .req{color:var(--accent);margin-left:3px}
+  input[type=text],input[type=email],input[type=url],input[type=date],select,textarea{
+    width:100%;padding:10px 12px;border:1px solid #8a8886;border-radius:4px;font-family:var(--font);font-size:15px;background:#fff;color:var(--text)}
+  textarea{min-height:90px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .file-drop{border:1px dashed #8a8886;border-radius:6px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;background:#faf9f8;transition:.15s}
+  .file-drop:hover{border-color:var(--accent);background:#fff}
+  .file-drop input{display:none}
+  .file-list{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+  .file-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#faf9f8;border:1px solid var(--line);border-radius:4px;padding:7px 10px;font-size:13px}
+  .file-row .x{cursor:pointer;color:var(--muted);font-weight:700;border:none;background:none;font-size:15px}
+  .file-row .x:hover{color:var(--accent)}
+  .btn{appearance:none;border:none;background:var(--accent);color:#fff;font-family:var(--font);font-size:15px;font-weight:600;padding:10px 22px;border-radius:4px;cursor:pointer;transition:.15s}
+  .btn:hover{background:var(--accent-dark)}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.secondary{background:#fff;color:var(--text);border:1px solid #8a8886}
+  .btn.secondary:hover{background:#f3f2f1}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .row > div{flex:1;min-width:180px}
+  .tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+  .tab{padding:9px 16px;border-radius:20px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:14px;font-weight:600;color:var(--muted)}
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .msg{padding:12px 14px;border-radius:4px;font-size:14px;margin:14px 0}
+  .msg.ok{background:#dff6dd;color:#0b5a0b;border:1px solid #b6e0b6}
+  .msg.err{background:#fde7e9;color:#a4262c;border:1px solid #f3c9cd}
+  .msg.info{background:#eff6fc;color:#15558c;border:1px solid #c7e0f4}
+  .item{border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:12px;background:#fff}
+  .item h3{margin:0 0 4px;font-size:16px}
+  .item .meta{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+  .badge{display:inline-block;background:#f3f2f1;border:1px solid var(--line);border-radius:12px;padding:1px 10px;font-size:11px;font-weight:600;color:var(--muted)}
+  .badge.type{background:#fbe9eb;border-color:#f3c9cd;color:var(--accent-dark)}
+  .item .desc{font-size:14px;margin:6px 0;white-space:pre-wrap}
+  .att{display:inline-flex;align-items:center;gap:6px;font-size:13px;background:#faf9f8;border:1px solid var(--line);border-radius:4px;padding:5px 10px;margin:4px 6px 0 0;cursor:pointer;color:var(--accent-dark);text-decoration:none}
+  .att:hover{background:#fff;border-color:var(--accent)}
+  .empty{text-align:center;color:var(--muted);padding:36px 10px;font-size:14px}
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .filters select,.filters input{max-width:230px}
+  .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:8px}
+  .btn.secondary .spinner{border:2px solid rgba(0,0,0,.2);border-top-color:var(--text)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .center-screen{min-height:70vh;display:flex;align-items:center;justify-content:center}
+  .hidden{display:none!important}
+  .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
+  .config-warn{background:#fff4ce;border:1px solid #f2d98e;color:#5c4400;padding:16px;border-radius:6px;margin:20px 0;font-size:14px}
+  .modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center}
+  .modal.open{display:flex}
+  .modal-content{background:#fff;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.2);max-width:600px;max-height:80vh;overflow-y:auto;padding:32px;width:90%;position:relative}
+  .modal-close{position:absolute;top:14px;right:14px;background:none;border:none;font-size:24px;cursor:pointer;color:var(--muted);padding:0;width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+  .modal-close:hover{color:var(--text)}
+  .item.clickable{cursor:pointer;transition:.15s}
+  .item.clickable:hover{box-shadow:var(--shadow),0 4px 12px rgba(13,71,161,.15);transform:translateY(-2px)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;text-align:center}
+  .stat .num{font-size:28px;font-weight:700;color:var(--accent);line-height:1}
+  .stat .lbl{font-size:12px;color:var(--muted);margin-top:6px;text-transform:uppercase;letter-spacing:.04em}
+  .view-toggle{display:flex;gap:6px;margin-left:auto}
+  .view-toggle button{padding:7px 14px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);border-radius:4px}
+  .view-toggle button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .tbl{width:100%;border-collapse:collapse;font-size:14px}
+  .tbl th{text-align:left;padding:10px 12px;border-bottom:2px solid var(--line);color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;white-space:nowrap;user-select:none}
+  .tbl th:hover{color:var(--accent)}
+  .tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  .tbl tr.clickable{cursor:pointer}
+  .tbl tr.clickable:hover td{background:#f6f9fe}
+  .tbl .t-title{font-weight:600;color:var(--text)}
+  .tbl-wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <h1>VWI Outreach Hub</h1>
+  </div>
+  <div class="who" id="whoBox"></div>
+</div>
+
+<div class="wrap" id="app"><div class="center-screen"><div class="spinner" style="border-color:#ccc;border-top-color:var(--accent)"></div></div></div>
+
+<div class="modal" id="detailModal">
+  <div class="modal-content">
+    <button class="modal-close" onclick="closeDetail()">&times;</button>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<div class="foot">Department of Economics (VWL) · University of Bern</div>
+
+<!-- Supabase JS client -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============================================================================
+   CONFIGURATION  —  paste your two Supabase values here (see SETUP.md, step 4)
+   ============================================================================ */
+const SUPABASE_URL      = "https://wjqipptupybakepjjkrl.supabase.co";        // e.g. https://abcdxyz.supabase.co
+const SUPABASE_ANON_KEY = "sb_publishable_DYF07tA7tlnuKXOmtG_p8Q_LnQe0xZC";   // the long "anon public" key
+
+/* The dropdown of submission types. Add / rename freely. value -> label. */
+const SUBMISSION_TYPES = [
+  { value: "publication", label: "Publication / paper" },
+  { value: "media",       label: "Media coverage / press" },
+  { value: "talk",        label: "Talk / lecture" },
+  { value: "conference",  label: "Conference attended" },
+  { value: "award",       label: "Award / honour" },
+  { value: "policy",      label: "Policy / outreach work" },
+  { value: "other",       label: "Other" },
+];
+/* ========================================================================== */
+
+const typeLabel = v => (SUBMISSION_TYPES.find(t => t.value === v) || {}).label || v || "—";
+const esc = s => (s == null ? "" : String(s).replace(/[&<>"']/g, c =>
+  ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])));
+const fmtSize = b => b == null ? "" : b < 1024 ? b+" B" : b < 1048576 ? (b/1024).toFixed(0)+" KB" : (b/1048576).toFixed(1)+" MB";
+const fmtDate = d => new Date(d).toLocaleString("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const fmtDay  = d => d ? new Date(d).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}) : "";
+
+const app = document.getElementById("app");
+const whoBox = document.getElementById("whoBox");
+
+/* ---- guard against missing config ---- */
+let sb = null;
+const configured = SUPABASE_URL.startsWith("http") && SUPABASE_ANON_KEY.length > 20;
+if (configured) {
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+let state = { user: null, profile: null };
+
+/* ============================ ROUTING ============================ */
+async function boot() {
+  if (!configured) { renderConfigWarning(); return; }
+
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { renderLogin(); return; }
+
+  state.user = session.user;
+  await loadProfile();
+
+  if (!state.profile || !state.profile.full_name) { renderOnboarding(); return; }
+
+  renderHeader();
+  if (state.profile.role === "admin") renderAdmin();
+  else renderProf();
+}
+
+async function loadProfile() {
+  const { data } = await sb.from("profiles").select("*").eq("id", state.user.id).maybeSingle();
+  state.profile = data || null;
+}
+
+sb && sb.auth.onAuthStateChange((_evt, session) => {
+  // re-boot on login via magic link
+  if (session && !state.user) boot();
+});
+
+/* ============================ DETAIL MODAL ============================ */
+function openDetail(item, showAuthor) {
+  const author = showAuthor && item.profiles ? `<p><strong>Submitted by:</strong> ${esc(item.profiles.full_name || item.profiles.email)}</p>` : "";
+  const type = item.type ? `<p><strong>Type:</strong> <span class="badge type">${esc(typeLabel(item.type))}</span></p>` : "";
+  const date = item.event_date ? `<p><strong>Date:</strong> ${esc(fmtDay(item.event_date))}</p>` : "";
+  const desc = item.description ? `<p><strong>Description:</strong></p><p style="white-space:pre-wrap">${esc(item.description)}</p>` : "";
+  const link = item.link ? `<p><a href="${esc(item.link)}" target="_blank" rel="noopener" class="btn secondary" style="display:inline-block">Open link ↗</a></p>` : "";
+
+  const atts = (item.attachments || []).map(a =>
+    `<a class="att" data-path="${esc(a.storage_path)}" data-name="${esc(a.file_name||'file')}">📄 ${esc(a.file_name||'file')} <span style="color:var(--muted)">${fmtSize(a.size_bytes)}</span></a>`).join("");
+
+  const content = `
+    <h2>${esc(item.title)}</h2>
+    <p style="font-size:12px;color:var(--muted)">Submitted ${esc(fmtDate(item.created_at))}</p>
+    ${author}${type}${date}${desc}${link}
+    ${atts ? `<p><strong>Files:</strong></p><div>${atts}</div>` : ""}
+  `;
+
+  document.getElementById("detailContent").innerHTML = content;
+  const modal = document.getElementById("detailModal");
+  modal.classList.add("open");
+  wireAttachments(modal);
+}
+
+function closeDetail() {
+  document.getElementById("detailModal").classList.remove("open");
+}
+
+/* ============================ CONFIG WARNING ============================ */
+function renderConfigWarning() {
+  whoBox.innerHTML = "";
+  app.innerHTML = `
+    <div class="card">
+      <h2>Almost ready</h2>
+      <p class="sub">This page is not connected to its database yet.</p>
+      <div class="config-warn">
+        Open <strong>index.html</strong> in a text editor and replace
+        <code>YOUR_SUPABASE_URL</code> and <code>YOUR_SUPABASE_ANON_KEY</code>
+        near the top of the script with the values from your Supabase project.
+        See <strong>SETUP.md</strong>, step&nbsp;4.
+      </div>
+    </div>`;
+}
+
+/* ============================ LOGIN ============================ */
+function renderLogin() {
+  whoBox.innerHTML = "";
+  app.innerHTML = `
+    <div class="card">
+      <h2>Sign in</h2>
+      <p class="sub">Enter your e-mail and we'll send you a one-time sign-in link. No password needed.</p>
+      <form id="loginForm">
+        <label for="email">E-mail address<span class="req">*</span></label>
+        <input type="email" id="email" required placeholder="name@unibe.ch" autocomplete="email" />
+        <div style="margin-top:20px"><button class="btn" id="loginBtn" type="submit">Send sign-in link</button></div>
+      </form>
+      <div id="loginMsg"></div>
+    </div>`;
+  document.getElementById("loginForm").addEventListener("submit", sendMagicLink);
+}
+
+async function sendMagicLink(e) {
+  e.preventDefault();
+  const email = document.getElementById("email").value.trim();
+  const btn = document.getElementById("loginBtn");
+  const msg = document.getElementById("loginMsg");
+  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Sending…`;
+  const { error } = await sb.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: window.location.href.split("#")[0] }
+  });
+  btn.disabled = false; btn.textContent = "Send sign-in link";
+  if (error) { msg.innerHTML = `<div class="msg err">${esc(error.message)}</div>`; return; }
+  msg.innerHTML = `<div class="msg ok">Check your inbox at <strong>${esc(email)}</strong> and click the sign-in link. You can close this tab afterwards.</div>`;
+}
+
+/* ============================ ONBOARDING ============================ */
+function renderOnboarding() {
+  renderHeader();
+  app.innerHTML = `
+    <div class="card">
+      <h2>Welcome 👋</h2>
+      <p class="sub">One quick step before you start. How should your name appear to the outreach team?</p>
+      <form id="obForm">
+        <label for="fname">Your name<span class="req">*</span></label>
+        <input type="text" id="fname" required placeholder="Prof. Jane Doe" />
+        <div style="margin-top:20px"><button class="btn" id="obBtn" type="submit">Continue</button></div>
+      </form>
+      <div id="obMsg"></div>
+    </div>`;
+  document.getElementById("obForm").addEventListener("submit", saveName);
+}
+
+async function saveName(e) {
+  e.preventDefault();
+  const name = document.getElementById("fname").value.trim();
+  const btn = document.getElementById("obBtn");
+  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Saving…`;
+  const { error } = await sb.from("profiles")
+    .upsert({ id: state.user.id, email: state.user.email, full_name: name }, { onConflict: "id" });
+  if (error) {
+    btn.disabled = false; btn.textContent = "Continue";
+    document.getElementById("obMsg").innerHTML = `<div class="msg err">${esc(error.message)}</div>`;
+    return;
+  }
+  await loadProfile();
+  renderHeader();
+  state.profile.role === "admin" ? renderAdmin() : renderProf();
+}
+
+/* ============================ HEADER ============================ */
+function renderHeader() {
+  const name = state.profile && state.profile.full_name ? state.profile.full_name : state.user.email;
+  const role = state.profile && state.profile.role === "admin" ? " · Outreach team" : "";
+  whoBox.innerHTML = `<span>${esc(name)}${role}</span><a class="signout" id="signOut">Sign out</a>`;
+  document.getElementById("signOut").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+}
+
+/* ============================ PROF VIEW ============================ */
+let profTab = "new";
+function renderProf() {
+  app.innerHTML = `
+    <div class="tabs">
+      <div class="tab ${profTab==='new'?'active':''}" data-t="new">＋ Submit something</div>
+      <div class="tab ${profTab==='mine'?'active':''}" data-t="mine">My submissions</div>
+    </div>
+    <div id="profBody"></div>`;
+  app.querySelectorAll(".tab").forEach(t => t.onclick = () => { profTab = t.dataset.t; renderProf(); });
+  profTab === "new" ? renderNewForm() : renderMine();
+}
+
+let pendingFiles = [];
+function renderNewForm() {
+  pendingFiles = [];
+  const opts = SUBMISSION_TYPES.map(t => `<option value="${t.value}">${esc(t.label)}</option>`).join("");
+  document.getElementById("profBody").innerHTML = `
+    <div class="card">
+      <h2>Submit something for outreach</h2>
+      <p class="sub">Publications, media coverage, talks, conferences — anything worth sharing. Only the title is required.</p>
+      <form id="subForm">
+        <label for="title">Title<span class="req">*</span></label>
+        <input type="text" id="title" required placeholder="e.g. New paper in the American Economic Review" />
+
+        <div class="row">
+          <div>
+            <label for="type">What is it?<span class="opt">optional</span></label>
+            <select id="type"><option value="">— Select —</option>${opts}</select>
+          </div>
+          <div>
+            <label for="edate">Date<span class="opt">optional</span></label>
+            <input type="date" id="edate" />
+          </div>
+        </div>
+
+        <label for="desc">Short description<span class="opt">optional</span></label>
+        <textarea id="desc" placeholder="A sentence or two: what is it, why it matters, who's involved…"></textarea>
+
+        <label for="link">Link<span class="opt">optional</span></label>
+        <input type="url" id="link" placeholder="https://… (DOI, news article, programme…)" />
+
+        <label>Files<span class="opt">optional · PDF, images, Word, … — multiple allowed</span></label>
+        <label class="file-drop" for="fileInput">
+          <div>📎 Click to choose files, or drop them here</div>
+          <input type="file" id="fileInput" multiple
+            accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.rtf,.png,.jpg,.jpeg,.gif,.webp,.heic,.tif,.tiff,.svg" />
+        </label>
+        <div class="file-list" id="fileList"></div>
+
+        <div style="margin-top:24px"><button class="btn" id="subBtn" type="submit">Submit</button></div>
+      </form>
+      <div id="subMsg"></div>
+    </div>`;
+
+  const fileInput = document.getElementById("fileInput");
+  const drop = document.querySelector(".file-drop");
+  fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
+  drop.addEventListener("dragover", e => { e.preventDefault(); drop.style.borderColor = "var(--accent)"; });
+  drop.addEventListener("dragleave", () => drop.style.borderColor = "");
+  drop.addEventListener("drop", e => { e.preventDefault(); drop.style.borderColor = ""; addFiles(e.dataTransfer.files); });
+  document.getElementById("subForm").addEventListener("submit", submitItem);
+}
+
+function addFiles(list) {
+  for (const f of list) pendingFiles.push(f);
+  drawFileList();
+}
+function drawFileList() {
+  const el = document.getElementById("fileList");
+  el.innerHTML = pendingFiles.map((f, i) =>
+    `<div class="file-row"><span>${esc(f.name)} <span style="color:var(--muted)">· ${fmtSize(f.size)}</span></span>
+     <button type="button" class="x" data-i="${i}" title="Remove">✕</button></div>`).join("");
+  el.querySelectorAll(".x").forEach(b => b.onclick = () => { pendingFiles.splice(+b.dataset.i, 1); drawFileList(); });
+}
+
+async function submitItem(e) {
+  e.preventDefault();
+  const btn = document.getElementById("subBtn");
+  const msg = document.getElementById("subMsg");
+  const title = document.getElementById("title").value.trim();
+  if (!title) return;
+  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Submitting…`;
+  msg.innerHTML = "";
+
+  const payload = {
+    user_id: state.user.id,
+    title,
+    type: document.getElementById("type").value || null,
+    description: document.getElementById("desc").value.trim() || null,
+    link: document.getElementById("link").value.trim() || null,
+    event_date: document.getElementById("edate").value || null,
+  };
+
+  const { data: sub, error } = await sb.from("submissions").insert(payload).select().single();
+  if (error) { fail(error.message); return; }
+
+  // upload files
+  for (const f of pendingFiles) {
+    const safe = f.name.replace(/[^\w.\- ]+/g, "_");
+    const path = `${state.user.id}/${sub.id}/${Date.now()}_${safe}`;
+    const up = await sb.storage.from("uploads").upload(path, f, { contentType: f.type || undefined, upsert: false });
+    if (up.error) { fail("File upload failed: " + up.error.message); return; }
+    const at = await sb.from("attachments").insert({
+      submission_id: sub.id, user_id: state.user.id, storage_path: path,
+      file_name: f.name, mime_type: f.type || null, size_bytes: f.size
+    });
+    if (at.error) { fail("Saving file record failed: " + at.error.message); return; }
+  }
+
+  btn.disabled = false; btn.textContent = "Submit";
+  app.scrollIntoView({ behavior: "smooth" });
+  document.getElementById("subForm").reset();
+  pendingFiles = []; drawFileList();
+  msg.innerHTML = `<div class="msg ok">✅ Thank you! Your submission was received. The outreach team can now see it.</div>`;
+
+  function fail(m){ btn.disabled=false; btn.textContent="Submit"; msg.innerHTML=`<div class="msg err">${esc(m)}</div>`; }
+}
+
+async function renderMine() {
+  const body = document.getElementById("profBody");
+  body.innerHTML = `<div class="card"><div class="empty"><span class="spinner" style="border-color:#ccc;border-top-color:var(--accent)"></span> Loading…</div></div>`;
+  const { data, error } = await sb.from("submissions")
+    .select("*, attachments(*)").eq("user_id", state.user.id).order("created_at", { ascending: false });
+  if (error) { body.innerHTML = `<div class="card"><div class="msg err">${esc(error.message)}</div></div>`; return; }
+  if (!data.length) { body.innerHTML = `<div class="card"><div class="empty">You haven't submitted anything yet.</div></div>`; return; }
+  body.innerHTML = `<div class="card"><h2>My submissions</h2><p class="sub">${data.length} item${data.length>1?"s":""}, newest first.</p>${data.map(renderItem).join("")}</div>`;
+  wireAttachments(body);
+}
+
+/* ============================ ADMIN VIEW ============================ */
+let adminView = "table";   // "table" | "cards"
+let adminSort = { key: "created_at", dir: "desc" };
+let adminData = [];
+
+async function renderAdmin() {
+  app.innerHTML = `
+    <div class="card">
+      <h2>Outreach inbox</h2>
+      <p class="sub">Everything submitted by the department.</p>
+      <div id="adminStats" class="stats"></div>
+      <div class="filters">
+        <select id="fType"><option value="">All types</option>${SUBMISSION_TYPES.map(t=>`<option value="${t.value}">${esc(t.label)}</option>`).join("")}</select>
+        <select id="fPerson"><option value="">All people</option></select>
+        <input type="text" id="fSearch" placeholder="Search title / description…" />
+        <div class="view-toggle">
+          <button id="vTable" class="${adminView==='table'?'active':''}">Table</button>
+          <button id="vCards" class="${adminView==='cards'?'active':''}">Cards</button>
+          <button id="vExport" title="Download all filtered rows as CSV">⬇ CSV</button>
+        </div>
+      </div>
+      <div id="adminBody"><div class="empty"><span class="spinner" style="border-color:#ccc;border-top-color:var(--accent)"></span> Loading…</div></div>
+    </div>`;
+
+  const { data, error } = await sb.from("submissions")
+    .select("*, profiles(full_name,email), attachments(*)").order("created_at", { ascending: false });
+  if (error) { document.getElementById("adminBody").innerHTML = `<div class="msg err">${esc(error.message)}</div>`; return; }
+  adminData = data;
+
+  // summary stats
+  const people = [...new Map(data.filter(d=>d.profiles).map(d=>[d.user_id,d.profiles.full_name||d.profiles.email])).entries()];
+  const fileCount = data.reduce((n,d)=>n+(d.attachments?d.attachments.length:0),0);
+  document.getElementById("adminStats").innerHTML = `
+    <div class="stat"><div class="num">${data.length}</div><div class="lbl">Submissions</div></div>
+    <div class="stat"><div class="num">${people.length}</div><div class="lbl">Contributors</div></div>
+    <div class="stat"><div class="num">${fileCount}</div><div class="lbl">Files</div></div>
+    <div class="stat"><div class="num">${new Set(data.filter(d=>d.type).map(d=>d.type)).size}</div><div class="lbl">Types used</div></div>`;
+
+  // populate person filter
+  const sel = document.getElementById("fPerson");
+  people.forEach(([id,name]) => { const o=document.createElement("option"); o.value=id; o.textContent=name; sel.appendChild(o); });
+
+  function filtered() {
+    const ft = document.getElementById("fType").value;
+    const fp = document.getElementById("fPerson").value;
+    const fs = document.getElementById("fSearch").value.trim().toLowerCase();
+    return data.filter(d =>
+      (!ft || d.type === ft) &&
+      (!fp || d.user_id === fp) &&
+      (!fs || (d.title||"").toLowerCase().includes(fs) || (d.description||"").toLowerCase().includes(fs)));
+  }
+
+  function sortRows(rows) {
+    const { key, dir } = adminSort;
+    const mul = dir === "asc" ? 1 : -1;
+    return [...rows].sort((a,b) => {
+      let va, vb;
+      if (key === "author") { va = (a.profiles&&(a.profiles.full_name||a.profiles.email))||""; vb = (b.profiles&&(b.profiles.full_name||b.profiles.email))||""; }
+      else if (key === "type") { va = typeLabel(a.type); vb = typeLabel(b.type); }
+      else if (key === "event_date") { va = a.event_date||""; vb = b.event_date||""; }
+      else if (key === "title") { va = (a.title||"").toLowerCase(); vb = (b.title||"").toLowerCase(); }
+      else { va = a.created_at||""; vb = b.created_at||""; }
+      return va < vb ? -mul : va > vb ? mul : 0;
+    });
+  }
+
+  function draw() {
+    const rows = sortRows(filtered());
+    const body = document.getElementById("adminBody");
+    if (!rows.length) { body.innerHTML = `<div class="empty">No submissions match these filters.</div>`; return; }
+    body.innerHTML = adminView === "table" ? renderTable(rows) : rows.map(d => renderItem(d, true)).join("");
+    if (adminView === "table") wireTable(body);
+    wireAttachments(body);
+  }
+
+  document.getElementById("fType").onchange = draw;
+  document.getElementById("fPerson").onchange = draw;
+  document.getElementById("fSearch").oninput = draw;
+  document.getElementById("vTable").onclick = () => { adminView="table"; document.getElementById("vTable").classList.add("active"); document.getElementById("vCards").classList.remove("active"); draw(); };
+  document.getElementById("vCards").onclick = () => { adminView="cards"; document.getElementById("vCards").classList.add("active"); document.getElementById("vTable").classList.remove("active"); draw(); };
+  document.getElementById("vExport").onclick = () => exportCSV(sortRows(filtered()));
+  window._adminDraw = draw;
+  draw();
+}
+
+function renderTable(rows) {
+  const arrow = k => adminSort.key === k ? (adminSort.dir === "asc" ? " ▲" : " ▼") : "";
+  const head = `
+    <tr>
+      <th data-k="title">Title${arrow("title")}</th>
+      <th data-k="author">Submitted by${arrow("author")}</th>
+      <th data-k="type">Type${arrow("type")}</th>
+      <th data-k="event_date">Date${arrow("event_date")}</th>
+      <th data-k="created_at">Received${arrow("created_at")}</th>
+      <th>Files</th>
+    </tr>`;
+  const body = rows.map(d => {
+    const itemData = JSON.stringify(d).replace(/"/g, "&quot;");
+    const author = d.profiles ? esc(d.profiles.full_name || d.profiles.email) : "—";
+    const type = d.type ? `<span class="badge type">${esc(typeLabel(d.type))}</span>` : "—";
+    const nFiles = d.attachments ? d.attachments.length : 0;
+    return `<tr class="clickable" onclick="openDetail(${itemData}, true)">
+      <td class="t-title">${esc(d.title)}</td>
+      <td>${author}</td>
+      <td>${type}</td>
+      <td>${d.event_date ? esc(fmtDay(d.event_date)) : "—"}</td>
+      <td>${esc(fmtDate(d.created_at))}</td>
+      <td>${nFiles ? `📄 ${nFiles}` : "—"}</td>
+    </tr>`;
+  }).join("");
+  return `<div class="tbl-wrap"><table class="tbl"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+}
+
+function wireTable(scope) {
+  scope.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
+    const k = th.dataset.k;
+    if (adminSort.key === k) adminSort.dir = adminSort.dir === "asc" ? "desc" : "asc";
+    else { adminSort.key = k; adminSort.dir = "asc"; }
+    window._adminDraw();
+  });
+}
+
+function exportCSV(rows) {
+  const cols = ["Title","Type","Submitted by","Email","Event date","Received","Description","Link","Files"];
+  const cell = v => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; };
+  const lines = [cols.join(",")];
+  rows.forEach(d => {
+    lines.push([
+      d.title, typeLabel(d.type),
+      d.profiles ? (d.profiles.full_name||"") : "",
+      d.profiles ? (d.profiles.email||"") : "",
+      d.event_date ? fmtDay(d.event_date) : "",
+      fmtDate(d.created_at), d.description || "", d.link || "",
+      (d.attachments||[]).map(a=>a.file_name).join(" | ")
+    ].map(cell).join(","));
+  });
+  const blob = new Blob(["﻿"+lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `outreach-submissions-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ============================ SHARED ITEM RENDER ============================ */
+function renderItem(d, showAuthor) {
+  const author = showAuthor && d.profiles ? `<span class="badge">👤 ${esc(d.profiles.full_name || d.profiles.email)}</span>` : "";
+  const type = d.type ? `<span class="badge type">${esc(typeLabel(d.type))}</span>` : "";
+  const when = d.event_date ? `<span>📅 ${esc(fmtDay(d.event_date))}</span>` : "";
+  const link = d.link ? `<a class="att" href="${esc(d.link)}" target="_blank" rel="noopener">🔗 Open link</a>` : "";
+  const atts = (d.attachments || []).map(a =>
+    `<a class="att" data-path="${esc(a.storage_path)}" data-name="${esc(a.file_name||'file')}">📄 ${esc(a.file_name||'file')} <span style="color:var(--muted)">${fmtSize(a.size_bytes)}</span></a>`).join("");
+  const itemData = JSON.stringify(d).replace(/"/g, "&quot;");
+  return `
+    <div class="item clickable" onclick="openDetail(${itemData}, ${showAuthor})">
+      <h3>${esc(d.title)}</h3>
+      <div class="meta">${author}${type}${when}<span>🕒 submitted ${esc(fmtDate(d.created_at))}</span></div>
+      ${d.description ? `<div class="desc" style="overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(d.description)}</div>` : ""}
+    </div>`;
+}
+
+/* attachments are in a private bucket -> generate a signed URL on click */
+function wireAttachments(scope) {
+  scope.querySelectorAll(".att[data-path]").forEach(a => {
+    a.onclick = async (e) => {
+      e.preventDefault();
+      const { data, error } = await sb.storage.from("uploads").createSignedUrl(a.dataset.path, 120, { download: a.dataset.name });
+      if (error) { alert("Could not open file: " + error.message); return; }
+      window.open(data.signedUrl, "_blank");
+    };
+  });
+}
+
+boot();
+</script>
+</body>
+</html>
