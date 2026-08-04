@@ -25,9 +25,9 @@
   .topbar{background:var(--accent);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
   .brand{display:flex;align-items:center;gap:12px;min-width:0}
   .brand .logo{width:30px;height:30px;border:2px solid #fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:0 0 auto}
-  .brand h1{font-size:16px;margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand h1{font-size:16px;margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
   .topbar .who{font-size:13px;display:flex;align-items:center;gap:14px}
-  .topbar a.signout{color:#fff;text-decoration:underline;cursor:pointer;font-size:13px}
+  .topbar a.navlink{color:#fff;text-decoration:underline;cursor:pointer;font-size:13px}
   .wrap{max-width:760px;margin:0 auto;padding:28px 18px 80px}
   .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border-top:5px solid var(--accent);padding:28px;margin-bottom:18px}
   h2{font-size:20px;font-weight:600;margin:0 0 6px}
@@ -53,9 +53,6 @@
   .btn.secondary:hover{background:#f3f2f1}
   .row{display:flex;gap:14px;flex-wrap:wrap}
   .row > div{flex:1;min-width:180px}
-  .tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
-  .tab{padding:9px 16px;border-radius:20px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:14px;font-weight:600;color:var(--muted)}
-  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
   .msg{padding:12px 14px;border-radius:4px;font-size:14px;margin:14px 0}
   .msg.ok{background:#dff6dd;color:#0b5a0b;border:1px solid #b6e0b6}
   .msg.err{background:#fde7e9;color:#a4262c;border:1px solid #f3c9cd}
@@ -78,12 +75,14 @@
   .hidden{display:none!important}
   .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
   .config-warn{background:#fff4ce;border:1px solid #f2d98e;color:#5c4400;padding:16px;border-radius:6px;margin:20px 0;font-size:14px}
-  .role-choice{display:flex;flex-direction:column;gap:10px;margin-top:6px}
-  .role-opt{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);border-radius:6px;padding:12px 14px;cursor:pointer;font-weight:400;margin:0;transition:.15s}
-  .role-opt:hover{border-color:var(--accent)}
-  .role-opt input{margin-top:3px;flex:0 0 auto}
-  .role-opt:has(input:checked){border-color:var(--accent);background:#f6f9fe}
-  .role-hint{color:var(--muted);font-size:13px}
+  /* ---- landing (two big choices) ---- */
+  .landing{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+  .landing-card{text-align:center;cursor:pointer;transition:.15s;margin-bottom:0;display:flex;flex-direction:column;align-items:center}
+  .landing-card:hover{box-shadow:var(--shadow),0 8px 20px rgba(13,71,161,.16);transform:translateY(-3px)}
+  .landing-ico{width:64px;height:64px;border-radius:16px;background:#eff4fc;color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;margin:4px 0 14px}
+  .landing-card .sub{margin-bottom:18px}
+  .landing-card .btn{margin-top:auto}
+  @media (max-width:560px){ .landing{grid-template-columns:1fr} }
   .modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center}
   .modal.open{display:flex}
   .modal-content{background:#fff;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.2);max-width:600px;max-height:80vh;overflow-y:auto;padding:32px;width:90%;position:relative}
@@ -112,7 +111,7 @@
 
 <div class="topbar">
   <div class="brand">
-    <h1>VWI Outreach Hub</h1>
+    <h1 id="brandHome" title="Back to start">VWI Outreach Hub</h1>
   </div>
   <div class="who" id="whoBox"></div>
 </div>
@@ -137,10 +136,6 @@
 const SUPABASE_URL      = "https://wjqipptupybakepjjkrl.supabase.co";        // e.g. https://abcdxyz.supabase.co
 const SUPABASE_ANON_KEY = "sb_publishable_DYF07tA7tlnuKXOmtG_p8Q_LnQe0xZC";   // the long "anon public" key
 
-/* Code required to sign up as an outreach team member. Share it only with your
-   team. Anyone who picks "Outreach member" at sign-up must enter this exactly. */
-const OUTREACH_ACCESS_CODE = "outreach2026";
-
 /* The dropdown of submission types. Add / rename freely. value -> label. */
 const SUBMISSION_TYPES = [
   { value: "publication", label: "Publication / paper" },
@@ -162,6 +157,7 @@ const fmtDay  = d => d ? new Date(d).toLocaleDateString("en-GB",{day:"2-digit",m
 
 const app = document.getElementById("app");
 const whoBox = document.getElementById("whoBox");
+document.getElementById("brandHome").onclick = () => { if (configured) renderLanding(); };
 
 /* ---- guard against missing config ---- */
 let sb = null;
@@ -170,38 +166,45 @@ if (configured) {
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 }
 
-let state = { user: null, profile: null };
-
 /* ============================ ROUTING ============================ */
-async function boot() {
+function boot() {
   if (!configured) { renderConfigWarning(); return; }
-
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) { renderLogin(); return; }
-
-  state.user = session.user;
-  await loadProfile();
-
-  if (!state.profile || !state.profile.full_name) { renderOnboarding(); return; }
-
-  renderHeader();
-  if (state.profile.role === "admin") renderAdmin();
-  else renderProf();
+  renderLanding();
 }
 
-async function loadProfile() {
-  const { data } = await sb.from("profiles").select("*").eq("id", state.user.id).maybeSingle();
-  state.profile = data || null;
+/* Small top-right nav. `active` is null (landing), "add" or "dash". */
+function setNav(active) {
+  if (!active) { whoBox.innerHTML = ""; return; }
+  whoBox.innerHTML = `<a class="navlink" id="homeLink">← Back to start</a>`;
+  document.getElementById("homeLink").onclick = renderLanding;
 }
 
-sb && sb.auth.onAuthStateChange((_evt, session) => {
-  // re-boot on login via magic link
-  if (session && !state.user) boot();
-});
+/* ============================ LANDING (the two choices) ============================ */
+function renderLanding() {
+  setNav(null);
+  app.innerHTML = `
+    <div class="landing">
+      <div class="card landing-card" id="goDash" role="button" tabindex="0">
+        <div class="landing-ico">📊</div>
+        <h2>See the outreach dashboard</h2>
+        <p class="sub">Browse everything the department has submitted — filter, search and download.</p>
+        <button class="btn" type="button">Open dashboard</button>
+      </div>
+      <div class="card landing-card" id="goAdd" role="button" tabindex="0">
+        <div class="landing-ico">＋</div>
+        <h2>Add something</h2>
+        <p class="sub">Share a publication, media coverage, a talk, a conference — anything worth highlighting.</p>
+        <button class="btn" type="button">Add a submission</button>
+      </div>
+    </div>`;
+  const go = (el, fn) => { el.onclick = fn; el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } }; };
+  go(document.getElementById("goDash"), renderAdmin);
+  go(document.getElementById("goAdd"), renderAdd);
+}
 
 /* ============================ DETAIL MODAL ============================ */
 function openDetail(item, showAuthor) {
-  const author = showAuthor && item.profiles ? `<p><strong>Submitted by:</strong> ${esc(item.profiles.full_name || item.profiles.email)}</p>` : "";
+  const author = showAuthor && item.submitter_name ? `<p><strong>Submitted by:</strong> ${esc(item.submitter_name)}</p>` : "";
   const type = item.type ? `<p><strong>Type:</strong> <span class="badge type">${esc(typeLabel(item.type))}</span></p>` : "";
   const date = item.event_date ? `<p><strong>Date:</strong> ${esc(fmtDay(item.event_date))}</p>` : "";
   const desc = item.description ? `<p><strong>Description:</strong></p><p style="white-space:pre-wrap">${esc(item.description)}</p>` : "";
@@ -243,130 +246,22 @@ function renderConfigWarning() {
     </div>`;
 }
 
-/* ============================ LOGIN ============================ */
-function renderLogin() {
-  whoBox.innerHTML = "";
-  app.innerHTML = `
-    <div class="card">
-      <h2>Sign in</h2>
-      <p class="sub">Enter your e-mail and we'll send you a one-time sign-in link. No password needed.</p>
-      <form id="loginForm">
-        <label for="email">E-mail address<span class="req">*</span></label>
-        <input type="email" id="email" required placeholder="name@unibe.ch" autocomplete="email" />
-        <div style="margin-top:20px"><button class="btn" id="loginBtn" type="submit">Send sign-in link</button></div>
-      </form>
-      <div id="loginMsg"></div>
-    </div>`;
-  document.getElementById("loginForm").addEventListener("submit", sendMagicLink);
-}
-
-async function sendMagicLink(e) {
-  e.preventDefault();
-  const email = document.getElementById("email").value.trim();
-  const btn = document.getElementById("loginBtn");
-  const msg = document.getElementById("loginMsg");
-  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Sending…`;
-  const { error } = await sb.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: window.location.href.split("#")[0] }
-  });
-  btn.disabled = false; btn.textContent = "Send sign-in link";
-  if (error) { msg.innerHTML = `<div class="msg err">${esc(error.message)}</div>`; return; }
-  msg.innerHTML = `<div class="msg ok">Check your inbox at <strong>${esc(email)}</strong> and click the sign-in link. You can close this tab afterwards.</div>`;
-}
-
-/* ============================ ONBOARDING ============================ */
-function renderOnboarding() {
-  renderHeader();
-  app.innerHTML = `
-    <div class="card">
-      <h2>Welcome 👋</h2>
-      <p class="sub">One quick step before you start.</p>
-      <form id="obForm">
-        <label for="fname">Your name<span class="req">*</span></label>
-        <input type="text" id="fname" required placeholder="Prof. Jane Doe" />
-
-        <label>I am signing up as<span class="req">*</span></label>
-        <div class="role-choice">
-          <label class="role-opt"><input type="radio" name="role" value="prof" checked /> <span><strong>Professor</strong><br><span class="role-hint">Submit your outreach material</span></span></label>
-          <label class="role-opt"><input type="radio" name="role" value="admin" /> <span><strong>Outreach team member</strong><br><span class="role-hint">See all submissions · requires access code</span></span></label>
-        </div>
-
-        <div id="codeWrap" class="hidden">
-          <label for="ocode">Outreach access code<span class="req">*</span></label>
-          <input type="password" id="ocode" placeholder="Ask your outreach coordinator" autocomplete="off" />
-        </div>
-
-        <div style="margin-top:20px"><button class="btn" id="obBtn" type="submit">Continue</button></div>
-      </form>
-      <div id="obMsg"></div>
-    </div>`;
-
-  const codeWrap = document.getElementById("codeWrap");
-  app.querySelectorAll('input[name="role"]').forEach(r => r.onchange = () => {
-    codeWrap.classList.toggle("hidden", document.querySelector('input[name="role"]:checked').value !== "admin");
-  });
-  document.getElementById("obForm").addEventListener("submit", saveName);
-}
-
-async function saveName(e) {
-  e.preventDefault();
-  const name = document.getElementById("fname").value.trim();
-  const wantsAdmin = document.querySelector('input[name="role"]:checked').value === "admin";
-  const btn = document.getElementById("obBtn");
-  const msg = document.getElementById("obMsg");
-
-  if (wantsAdmin && document.getElementById("ocode").value !== OUTREACH_ACCESS_CODE) {
-    msg.innerHTML = `<div class="msg err">That access code is not correct. Leave it blank and choose "Professor" if you don't have one.</div>`;
-    return;
-  }
-
-  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Saving…`;
-  msg.innerHTML = "";
-  const { error } = await sb.from("profiles")
-    .upsert({ id: state.user.id, email: state.user.email, full_name: name, role: wantsAdmin ? "admin" : "prof" }, { onConflict: "id" });
-  if (error) {
-    btn.disabled = false; btn.textContent = "Continue";
-    msg.innerHTML = `<div class="msg err">${esc(error.message)}</div>`;
-    return;
-  }
-  await loadProfile();
-  renderHeader();
-  state.profile.role === "admin" ? renderAdmin() : renderProf();
-}
-
-/* ============================ HEADER ============================ */
-function renderHeader() {
-  const name = state.profile && state.profile.full_name ? state.profile.full_name : state.user.email;
-  const role = state.profile && state.profile.role === "admin" ? " · Outreach team" : "";
-  whoBox.innerHTML = `<span>${esc(name)}${role}</span><a class="signout" id="signOut">Sign out</a>`;
-  document.getElementById("signOut").onclick = async () => { await sb.auth.signOut(); location.reload(); };
-}
-
-/* ============================ PROF VIEW ============================ */
-let profTab = "new";
-function renderProf() {
-  app.innerHTML = `
-    <div class="tabs">
-      <div class="tab ${profTab==='new'?'active':''}" data-t="new">＋ Submit something</div>
-      <div class="tab ${profTab==='mine'?'active':''}" data-t="mine">My submissions</div>
-    </div>
-    <div id="profBody"></div>`;
-  app.querySelectorAll(".tab").forEach(t => t.onclick = () => { profTab = t.dataset.t; renderProf(); });
-  profTab === "new" ? renderNewForm() : renderMine();
-}
-
+/* ============================ ADD SOMETHING (submission form) ============================ */
 let pendingFiles = [];
-function renderNewForm() {
+function renderAdd() {
+  setNav("add");
   pendingFiles = [];
   const opts = SUBMISSION_TYPES.map(t => `<option value="${t.value}">${esc(t.label)}</option>`).join("");
-  document.getElementById("profBody").innerHTML = `
+  app.innerHTML = `
     <div class="card">
-      <h2>Submit something for outreach</h2>
+      <h2>Add something for outreach</h2>
       <p class="sub">Publications, media coverage, talks, conferences — anything worth sharing. Only the title is required.</p>
       <form id="subForm">
         <label for="title">Title<span class="req">*</span></label>
         <input type="text" id="title" required placeholder="e.g. New paper in the American Economic Review" />
+
+        <label for="who">Your name<span class="opt">optional · so the outreach team knows who to thank</span></label>
+        <input type="text" id="who" placeholder="e.g. Prof. Jane Doe" autocomplete="name" />
 
         <div class="row">
           <div>
@@ -393,7 +288,10 @@ function renderNewForm() {
         </label>
         <div class="file-list" id="fileList"></div>
 
-        <div style="margin-top:24px"><button class="btn" id="subBtn" type="submit">Submit</button></div>
+        <div style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" id="subBtn" type="submit">Submit</button>
+          <button class="btn secondary" type="button" id="cancelBtn">Cancel</button>
+        </div>
       </form>
       <div id="subMsg"></div>
     </div>`;
@@ -404,6 +302,7 @@ function renderNewForm() {
   drop.addEventListener("dragover", e => { e.preventDefault(); drop.style.borderColor = "var(--accent)"; });
   drop.addEventListener("dragleave", () => drop.style.borderColor = "");
   drop.addEventListener("drop", e => { e.preventDefault(); drop.style.borderColor = ""; addFiles(e.dataTransfer.files); });
+  document.getElementById("cancelBtn").onclick = renderLanding;
   document.getElementById("subForm").addEventListener("submit", submitItem);
 }
 
@@ -429,8 +328,8 @@ async function submitItem(e) {
   msg.innerHTML = "";
 
   const payload = {
-    user_id: state.user.id,
     title,
+    submitter_name: document.getElementById("who").value.trim() || null,
     type: document.getElementById("type").value || null,
     description: document.getElementById("desc").value.trim() || null,
     link: document.getElementById("link").value.trim() || null,
@@ -440,48 +339,46 @@ async function submitItem(e) {
   const { data: sub, error } = await sb.from("submissions").insert(payload).select().single();
   if (error) { fail(error.message); return; }
 
-  // upload files
+  // upload files — stored under the submission's id (no login, so no per-user folder)
   for (const f of pendingFiles) {
     const safe = f.name.replace(/[^\w.\- ]+/g, "_");
-    const path = `${state.user.id}/${sub.id}/${Date.now()}_${safe}`;
+    const path = `${sub.id}/${Date.now()}_${safe}`;
     const up = await sb.storage.from("uploads").upload(path, f, { contentType: f.type || undefined, upsert: false });
     if (up.error) { fail("File upload failed: " + up.error.message); return; }
     const at = await sb.from("attachments").insert({
-      submission_id: sub.id, user_id: state.user.id, storage_path: path,
+      submission_id: sub.id, storage_path: path,
       file_name: f.name, mime_type: f.type || null, size_bytes: f.size
     });
     if (at.error) { fail("Saving file record failed: " + at.error.message); return; }
   }
 
-  btn.disabled = false; btn.textContent = "Submit";
-  app.scrollIntoView({ behavior: "smooth" });
-  document.getElementById("subForm").reset();
-  pendingFiles = []; drawFileList();
-  msg.innerHTML = `<div class="msg ok">✅ Thank you! Your submission was received. The outreach team can now see it.</div>`;
+  app.innerHTML = `
+    <div class="card">
+      <div class="msg ok">✅ Thank you! Your submission was received. The outreach team can now see it.</div>
+      <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="addAnother" type="button">Add another</button>
+        <button class="btn secondary" id="viewDash" type="button">See the dashboard</button>
+        <button class="btn secondary" id="backHome" type="button">Back to start</button>
+      </div>
+    </div>`;
+  document.getElementById("addAnother").onclick = renderAdd;
+  document.getElementById("viewDash").onclick = renderAdmin;
+  document.getElementById("backHome").onclick = renderLanding;
+  window.scrollTo({ top: 0, behavior: "smooth" });
 
   function fail(m){ btn.disabled=false; btn.textContent="Submit"; msg.innerHTML=`<div class="msg err">${esc(m)}</div>`; }
 }
 
-async function renderMine() {
-  const body = document.getElementById("profBody");
-  body.innerHTML = `<div class="card"><div class="empty"><span class="spinner" style="border-color:#ccc;border-top-color:var(--accent)"></span> Loading…</div></div>`;
-  const { data, error } = await sb.from("submissions")
-    .select("*, attachments(*)").eq("user_id", state.user.id).order("created_at", { ascending: false });
-  if (error) { body.innerHTML = `<div class="card"><div class="msg err">${esc(error.message)}</div></div>`; return; }
-  if (!data.length) { body.innerHTML = `<div class="card"><div class="empty">You haven't submitted anything yet.</div></div>`; return; }
-  body.innerHTML = `<div class="card"><h2>My submissions</h2><p class="sub">${data.length} item${data.length>1?"s":""}, newest first.</p>${data.map(renderItem).join("")}</div>`;
-  wireAttachments(body);
-}
-
-/* ============================ ADMIN VIEW ============================ */
+/* ============================ DASHBOARD ============================ */
 let adminView = "table";   // "table" | "cards"
 let adminSort = { key: "created_at", dir: "desc" };
 let adminData = [];
 
 async function renderAdmin() {
+  setNav("dash");
   app.innerHTML = `
     <div class="card">
-      <h2>Outreach inbox</h2>
+      <h2>Outreach dashboard</h2>
       <p class="sub">Everything submitted by the department.</p>
       <div id="adminStats" class="stats"></div>
       <div class="filters">
@@ -498,12 +395,12 @@ async function renderAdmin() {
     </div>`;
 
   const { data, error } = await sb.from("submissions")
-    .select("*, profiles(full_name,email), attachments(*)").order("created_at", { ascending: false });
+    .select("*, attachments(*)").order("created_at", { ascending: false });
   if (error) { document.getElementById("adminBody").innerHTML = `<div class="msg err">${esc(error.message)}</div>`; return; }
   adminData = data;
 
   // summary stats
-  const people = [...new Map(data.filter(d=>d.profiles).map(d=>[d.user_id,d.profiles.full_name||d.profiles.email])).entries()];
+  const people = [...new Set(data.map(d => (d.submitter_name || "").trim()).filter(Boolean))];
   const fileCount = data.reduce((n,d)=>n+(d.attachments?d.attachments.length:0),0);
   document.getElementById("adminStats").innerHTML = `
     <div class="stat"><div class="num">${data.length}</div><div class="lbl">Submissions</div></div>
@@ -513,7 +410,7 @@ async function renderAdmin() {
 
   // populate person filter
   const sel = document.getElementById("fPerson");
-  people.forEach(([id,name]) => { const o=document.createElement("option"); o.value=id; o.textContent=name; sel.appendChild(o); });
+  people.sort((a,b)=>a.localeCompare(b)).forEach(name => { const o=document.createElement("option"); o.value=name; o.textContent=name; sel.appendChild(o); });
 
   function filtered() {
     const ft = document.getElementById("fType").value;
@@ -521,7 +418,7 @@ async function renderAdmin() {
     const fs = document.getElementById("fSearch").value.trim().toLowerCase();
     return data.filter(d =>
       (!ft || d.type === ft) &&
-      (!fp || d.user_id === fp) &&
+      (!fp || (d.submitter_name || "").trim() === fp) &&
       (!fs || (d.title||"").toLowerCase().includes(fs) || (d.description||"").toLowerCase().includes(fs)));
   }
 
@@ -530,7 +427,7 @@ async function renderAdmin() {
     const mul = dir === "asc" ? 1 : -1;
     return [...rows].sort((a,b) => {
       let va, vb;
-      if (key === "author") { va = (a.profiles&&(a.profiles.full_name||a.profiles.email))||""; vb = (b.profiles&&(b.profiles.full_name||b.profiles.email))||""; }
+      if (key === "author") { va = (a.submitter_name||"").toLowerCase(); vb = (b.submitter_name||"").toLowerCase(); }
       else if (key === "type") { va = typeLabel(a.type); vb = typeLabel(b.type); }
       else if (key === "event_date") { va = a.event_date||""; vb = b.event_date||""; }
       else if (key === "title") { va = (a.title||"").toLowerCase(); vb = (b.title||"").toLowerCase(); }
@@ -571,7 +468,7 @@ function renderTable(rows) {
     </tr>`;
   const body = rows.map(d => {
     const itemData = JSON.stringify(d).replace(/"/g, "&quot;");
-    const author = d.profiles ? esc(d.profiles.full_name || d.profiles.email) : "—";
+    const author = d.submitter_name ? esc(d.submitter_name) : "—";
     const type = d.type ? `<span class="badge type">${esc(typeLabel(d.type))}</span>` : "—";
     const nFiles = d.attachments ? d.attachments.length : 0;
     return `<tr class="clickable" onclick="openDetail(${itemData}, true)">
@@ -596,14 +493,13 @@ function wireTable(scope) {
 }
 
 function exportCSV(rows) {
-  const cols = ["Title","Type","Submitted by","Email","Event date","Received","Description","Link","Files"];
+  const cols = ["Title","Type","Submitted by","Event date","Received","Description","Link","Files"];
   const cell = v => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; };
   const lines = [cols.join(",")];
   rows.forEach(d => {
     lines.push([
       d.title, typeLabel(d.type),
-      d.profiles ? (d.profiles.full_name||"") : "",
-      d.profiles ? (d.profiles.email||"") : "",
+      d.submitter_name || "",
       d.event_date ? fmtDay(d.event_date) : "",
       fmtDate(d.created_at), d.description || "", d.link || "",
       (d.attachments||[]).map(a=>a.file_name).join(" | ")
@@ -619,7 +515,7 @@ function exportCSV(rows) {
 
 /* ============================ SHARED ITEM RENDER ============================ */
 function renderItem(d, showAuthor) {
-  const author = showAuthor && d.profiles ? `<span class="badge">👤 ${esc(d.profiles.full_name || d.profiles.email)}</span>` : "";
+  const author = showAuthor && d.submitter_name ? `<span class="badge">👤 ${esc(d.submitter_name)}</span>` : "";
   const type = d.type ? `<span class="badge type">${esc(typeLabel(d.type))}</span>` : "";
   const when = d.event_date ? `<span>📅 ${esc(fmtDay(d.event_date))}</span>` : "";
   const link = d.link ? `<a class="att" href="${esc(d.link)}" target="_blank" rel="noopener">🔗 Open link</a>` : "";
